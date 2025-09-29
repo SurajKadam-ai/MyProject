@@ -1,0 +1,11 @@
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john.doe@example.com",
+  "phone": "+1 (555) 123-4567",
+  "currentLocation": "New York, NY",
+  "totalExperience": 5,
+  "primarySkills": "JavaScript, React, Node.js, MongoDB, Express",
+  "otherSkills": "AWS, Docker, TypeScript, GraphQL, Redis",
+  "source": "Job Board"
+}

@@ -1,0 +1,21 @@
+Candidate ID,Job ID,Application Status,Current Stage,Applied Date,Source,Score,Notes
+candidate-1,job-001,applied,Initial Review,1/15/2025,Career Site,85,Strong technical background with React experience
+candidate-2,job-002,screening,Phone Screen,1/16/2025,Referral,90,Excellent product management skills
+candidate-3,job-003,interviewed,Technical Interview,1/17/2025,Job Board,88,Great design portfolio and UX knowledge
+candidate-5,job-004,assessment,Background Check,1/18/2025,Social Media,92,DevOps expert with Kubernetes experience
+candidate-6,job-001,offer,Offer Negotiation,1/19/2025,Campus,87,Senior developer with full-stack skills
+cand-001,job-002,applied,Initial Review,1/20/2025,Career Site,82,Good communication and leadership skills
+cand-002,job-003,screening,Portfolio Review,1/21/2025,Referral,89,Creative designer with modern UI approach
+cand-003,job-004,interviewed,Technical Interview,1/22/2025,Agency,91,Strong infrastructure and CI/CD knowledge
+cand-005,job-001,applied,Initial Review,1/23/2025,Job Board,84,Mobile development experience
+cand-007,job-002,screening,Phone Screen,1/24/2025,Direct,86,Product strategy and roadmap planning
+cand-008,job-003,applied,Initial Review,1/25/2025,Career Site,83,UI/UX design with Figma expertise
+cand-009,job-004,interviewed,Final Interview,1/26/2025,Referral,93,Cloud architecture and AWS certified
+cand-010,job-001,screening,Technical Screening,1/27/2025,Social Media,85,Full-stack developer with React/Node
+cand-011,job-002,applied,Initial Review,1/28/2025,Campus,80,Junior PM with great potential
+cand-013,job-003,screening,Portfolio Review,1/29/2025,Job Board,88,Innovative designs and user research
+cand-015,job-004,applied,Initial Review,1/30/2025,Agency,87,Cloud migration and optimization expert
+cand-020,job-001,screening,Phone Screen,2/1/2025,Career Site,86,JavaScript specialist with TypeScript
+cand-025,job-002,applied,Initial Review,2/2/2025,Referral,84,Marketing and product background
+cand-030,job-003,screening,Technical Screening,2/3/2025,Job Board,89,Brand identity and visual design
+cand-035,job-004,interviewed,Technical Interview,2/4/2025,Social Media,92,DevSecOps and security automation

@@ -1,0 +1,6 @@
+First Name,Last Name,Email,Phone,Current Location,Total Experience,Primary Skills,Other Skills,Expected Salary,Notice Period,Source,Status
+Sarah,Johnson,sarah@example.com,-1665,Seattle WA,4,React TypeScript JavaScript,Node.js Express MongoDB,115000,30 Days,Career Site,New
+Mark,Davis,davis@example.com,-2776,Austin TX,6,Python Django PostgreSQL,Docker Kubernetes AWS,140000,45 Days,Job Board,New
+Jennifer,Wilson,jennifer@example.com,-3887,Remote,3,UI/UX Design Figma,Adobe Creative Suite Prototyping,95000,30 Days,Referral,New
+Robert,Brown,robert@example.com,-4998,Boston MA,8,Java Spring Boot Microservices,Redis Kafka Elasticsearch,165000,60 Days,Agency,New
+Lisa,Garcia,lisa@example.com,-6109,San Diego CA,5,DevOps CI/CD Terraform,Jenkins GitLab AWS,130000,45 Days,Social Media,New
