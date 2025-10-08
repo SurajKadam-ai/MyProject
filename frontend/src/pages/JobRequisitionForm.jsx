@@ -121,6 +121,8 @@ const jobRequisitionSchema = z.object({
 const JobRequisitionForm = () => {
   const [attachments, setAttachments] = useState([])
   const [users, setUsers] = useState([])
+  const [departments, setDepartments] = useState([])
+  const [hiringManagers, setHiringManagers] = useState([])
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -148,16 +150,48 @@ const JobRequisitionForm = () => {
     }
   })
 
-  const departmentOptions = [
-    'Engineering', 'Product', 'Design', 'Marketing', 'Sales', 'HR', 'Finance', 'Operations'
-  ]
-
   useEffect(() => {
+    fetchDepartments()
+    fetchHiringManagers()
     fetchUsers()
     if (isEdit) {
       fetchJobRequisition()
     }
   }, [isEdit, id])
+
+  const fetchDepartments = async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_URL}/hris/departments`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      )
+      const departmentData = response.data.data || []
+      setDepartments(departmentData)
+    } catch (err) {
+      console.error('Failed to fetch departments:', err)
+    }
+  }
+
+  const fetchHiringManagers = async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_URL}/hris/hiring-managers`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      )
+      const managersData = response.data.data || []
+      setHiringManagers(managersData)
+    } catch (err) {
+      console.error('Failed to fetch hiring managers:', err)
+    }
+  }
 
   const fetchUsers = async () => {
     try {
@@ -259,8 +293,11 @@ const JobRequisitionForm = () => {
 
       // Add all form fields
       Object.keys(data).forEach(key => {
-        if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
-          formData.append(key, data[key])
+        const value = data[key]
+
+        // Skip undefined, null, empty strings, and NaN values
+        if (value !== undefined && value !== null && value !== '' && !Number.isNaN(value)) {
+          formData.append(key, value)
         }
       })
 
@@ -291,8 +328,23 @@ const JobRequisitionForm = () => {
       }, 1500)
 
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.response?.data?.errors?.[0] || 'Failed to save job requisition'
+      // Extract detailed error messages
+      let errorMessage = 'Failed to save job requisition'
+
+      if (err.response?.data?.errors && Array.isArray(err.response.data.errors)) {
+        // Format multiple validation errors
+        const errorList = err.response.data.errors
+          .map(e => `${e.field}: ${e.message}`)
+          .join(', ')
+        errorMessage = `Validation Failed: ${errorList}`
+      } else if (err.response?.data?.message) {
+        errorMessage = err.response.data.message
+      }
+
       setError(errorMessage)
+
+      // Scroll to top to show error message
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
       setSubmitting(false)
     }
@@ -383,8 +435,8 @@ const JobRequisitionForm = () => {
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <option value="">Select department</option>
-                  {departmentOptions.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
+                  {departments.map(dept => (
+                    <option key={dept.id} value={dept.name}>{dept.name}</option>
                   ))}
                 </select>
                 {errors.department && (
@@ -399,9 +451,9 @@ const JobRequisitionForm = () => {
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <option value="">Select owner</option>
-                  {users.filter(u => ['admin', 'hr_manager', 'hiring_manager'].includes(u.role)).map(user => (
-                    <option key={user.id} value={user.id}>
-                      {user.firstName} {user.lastName} ({user.role})
+                  {hiringManagers.map(manager => (
+                    <option key={manager.id} value={manager.id}>
+                      {manager.fullName} ({manager.department})
                     </option>
                   ))}
                 </select>
@@ -521,7 +573,9 @@ const JobRequisitionForm = () => {
                   min="0"
                   step="0.01"
                   placeholder="0.00"
-                  {...register('salaryMin', { valueAsNumber: true })}
+                  {...register('salaryMin', {
+                    setValueAs: v => v === '' ? undefined : parseFloat(v)
+                  })}
                 />
                 {errors.salaryMin && (
                   <p className="text-sm text-destructive">{errors.salaryMin.message}</p>
@@ -536,7 +590,9 @@ const JobRequisitionForm = () => {
                   min="0"
                   step="0.01"
                   placeholder="0.00"
-                  {...register('salaryMax', { valueAsNumber: true })}
+                  {...register('salaryMax', {
+                    setValueAs: v => v === '' ? undefined : parseFloat(v)
+                  })}
                 />
                 {errors.salaryMax && (
                   <p className="text-sm text-destructive">{errors.salaryMax.message}</p>

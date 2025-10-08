@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { fetchJobs, setPagination } from '../../store/slices/jobsSlice'
@@ -19,6 +19,9 @@ const JobsPage = () => {
   } = useSelector((state) => state.jobs || {})
   const { user } = useSelector((state) => state.auth)
 
+  // Separate local search value from API filters
+  const [searchInput, setSearchInput] = useState('')
+
   const [filters, setFilters] = useState({
     jobTitle: '',
     department: '',
@@ -35,6 +38,9 @@ const JobsPage = () => {
 
   const [viewMode, setViewMode] = useState('table') // 'table' or 'grid'
   const [filtersCollapsed, setFiltersCollapsed] = useState(false)
+
+  // Debounce timer ref
+  const debounceTimer = useRef(null)
 
   useEffect(() => {
     dispatch(fetchJobs({
@@ -69,21 +75,50 @@ const JobsPage = () => {
     }
   }
 
-  const handleFilterChange = (field, value) => {
+  const handleFilterChange = useCallback((field, value) => {
     // Convert "all" values to empty strings for API calls
     const apiValue = value === 'all' ? '' : value
-    const newFilters = { ...filters, [field]: apiValue }
 
-    setFilters(newFilters)
-    dispatch(setPagination({ page: 1 }))
-    dispatch(fetchJobs({
-      page: 1,
-      limit: pagination.limit,
-      ...newFilters
-    }))
-  }
+    // Special handling for search input - use debouncing
+    if (field === 'jobTitle') {
+      // Update local search input immediately for responsive UI
+      setSearchInput(apiValue)
 
-  const handleClearFilters = () => {
+      // Clear existing debounce timer
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current)
+      }
+
+      // Set new timer to update filters state after 500ms (triggers API call)
+      debounceTimer.current = setTimeout(() => {
+        setFilters(prev => ({ ...prev, jobTitle: apiValue }))
+        dispatch(setPagination({ page: 1 }))
+      }, 500)
+    } else {
+      // For other filters (dropdowns, etc.), update immediately
+      setFilters(prev => ({ ...prev, [field]: apiValue }))
+      dispatch(setPagination({ page: 1 }))
+    }
+  }, [dispatch])
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current)
+      }
+    }
+  }, [])
+
+  const handleClearFilters = useCallback(() => {
+    // Clear any pending debounce timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current)
+    }
+
+    // Clear search input
+    setSearchInput('')
+
     const clearedFilters = {
       jobTitle: '',
       department: '',
@@ -99,22 +134,13 @@ const JobsPage = () => {
     }
     setFilters(clearedFilters)
     dispatch(setPagination({ page: 1 }))
-    dispatch(fetchJobs({
-      page: 1,
-      limit: pagination.limit,
-      ...clearedFilters
-    }))
-  }
+  }, [dispatch])
 
   // Pagination handler
-  const handlePageChange = (newPage) => {
+  const handlePageChange = useCallback((newPage) => {
     dispatch(setPagination({ page: newPage }))
-    dispatch(fetchJobs({
-      page: newPage,
-      limit: pagination.limit,
-      ...filters
-    }))
-  }
+    // useEffect will handle the fetchJobs call when pagination changes
+  }, [dispatch])
 
   // Server-side pagination and filtering - jobs are already filtered and paginated by the backend
   const paginatedJobs = jobs
@@ -235,6 +261,7 @@ const JobsPage = () => {
       {/* Enhanced Filters */}
       <JobFilters
         filters={filters}
+        searchInput={searchInput}
         onFilterChange={handleFilterChange}
         onClearFilters={handleClearFilters}
         totalJobs={pagination.total}

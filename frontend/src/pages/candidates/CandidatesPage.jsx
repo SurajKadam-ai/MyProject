@@ -9,7 +9,7 @@ import CompactCandidateFilters from '@/components/candidates/CompactCandidateFil
 import ConfigurableCandidateTable from '@/components/candidates/ConfigurableCandidateTable'
 import Pagination from '@/components/ui/pagination'
 import { showRefreshNotification, REFRESH_MESSAGES } from '@/lib/notifications'
-import { Plus, Users, UserPlus, RefreshCw, Download, Upload } from 'lucide-react'
+import { Plus, Users, UserPlus, RefreshCw, Download, Upload, Filter } from 'lucide-react'
 
 const CandidatesPage = () => {
   const dispatch = useDispatch()
@@ -381,38 +381,60 @@ const CandidatesPage = () => {
         </Card>
       )}
 
-      {/* Candidate Table */}
+      {/* Candidates Table with Advanced Compact Header */}
+      <ConfigurableCandidateTable
+        candidates={candidates}
+        loading={loading}
+        headerContent={
+          <Card className="border-l-4 border-l-blue-500">
+            <CardContent className="p-4">
+              <div className="space-y-3">
+                {/* Top Row: Count and Filters */}
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  {/* Left: Count and Status */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <Users className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <h2 className="text-lg font-semibold leading-none">
+                          Candidates
+                        </h2>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {totalCandidates} total • Page {pagination.page} of {pagination.pages}
+                        </p>
+                      </div>
+                    </div>
+                    {Object.values(filters).some(value => value && value.toString().trim()) && (
+                      <Badge variant="secondary" className="text-xs">
+                        <Filter className="h-3 w-3 mr-1" />
+                        Filtered
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Right: Compact Search & Filters */}
+                  <div className="flex items-center gap-2">
+                    <CompactCandidateFilters />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        }
+      />
+
+      {/* Pagination */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h2 className="text-xl font-semibold">
-              Candidate List ({totalCandidates} total)
-            </h2>
-            {Object.values(filters).some(value => value && value.toString().trim()) && (
-              <Badge variant="outline">
-                Filtered results
-              </Badge>
-            )}
-          </div>
-
-          {/* Compact Search & Filters */}
-          <CompactCandidateFilters />
-        </div>
-
-        <ConfigurableCandidateTable
-          candidates={candidates}
-          loading={loading}
-        />
-
-        {/* Pagination */}
-        <Pagination
-          currentPage={pagination.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          itemsPerPage={pagination.limit}
-          onPageChange={handlePageChange}
-          loading={loading}
-        />
+        {!loading && candidates.length > 0 && (
+          <Pagination
+            currentPage={pagination.page}
+            totalPages={pagination.pages}
+            totalItems={pagination.total}
+            itemsPerPage={pagination.limit}
+            onPageChange={handlePageChange}
+            loading={loading}
+          />
+        )}
       </div>
     </div>
   )

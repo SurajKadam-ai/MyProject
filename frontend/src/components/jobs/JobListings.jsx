@@ -15,7 +15,8 @@ import {
 import ConfigurableJobsTable from './ConfigurableJobsTable'
 import {
   Eye,
-  Edit,
+  Sparkles,
+  SquarePen,
   Trash2,
   MoreHorizontal,
   MapPin,
@@ -191,20 +192,20 @@ const JobListings = ({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}`)}>
-                            <Eye className="mr-2 h-4 w-4" />
+                          <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}`)} className="text-blue-600">
+                            <Sparkles className="mr-2 h-4 w-4" />
                             View Details
                           </DropdownMenuItem>
                           {userPermissions.canEdit && (
-                            <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}/edit`)}>
-                              <Edit className="mr-2 h-4 w-4" />
+                            <DropdownMenuItem onClick={() => navigate(`/jobs/${job.id}/edit`)} className="text-amber-600">
+                              <SquarePen className="mr-2 h-4 w-4" />
                               Edit Job
                             </DropdownMenuItem>
                           )}
                           {canDeleteJob(job) && (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="text-destructive">
+                              <DropdownMenuItem className="text-red-600">
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Delete
                               </DropdownMenuItem>

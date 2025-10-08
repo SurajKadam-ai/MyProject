@@ -23,6 +23,7 @@ import InterviewsPage from './pages/interviews/InterviewsPage'
 import InterviewDetailsPage from './pages/interviews/InterviewDetailsPage'
 import CreateInterviewPage from './pages/interviews/CreateInterviewPage'
 import ReportsPage from './pages/reports/ReportsPage'
+import AuditLogReport from './pages/reports/AuditLogReport'
 import AdminPage from './pages/admin/AdminPage'
 import AuditPage from './pages/audit/AuditPage'
 import ProfilePage from './pages/profile/ProfilePage'
@@ -93,12 +94,14 @@ function App() {
 
         {/* Reports & Analytics */}
         <Route path="/reports/*" element={<ReportsPage />} />
+        <Route path="/reports/audit-logs" element={<AuditLogReport />} />
 
         {/* Administration & Configuration */}
         <Route path="/admin" element={<AdminPage />} />
 
         {/* Compliance & Audit Trail */}
         <Route path="/audit" element={<AuditPage />} />
+        <Route path="/audit/compliance-report" element={<AuditLogReport />} />
 
         {/* Profile */}
         <Route path="/profile" element={<ProfilePage />} />

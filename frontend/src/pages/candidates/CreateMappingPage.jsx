@@ -336,9 +336,11 @@ const CreateMappingPage = () => {
                         <Checkbox
                           id={`candidate-${candidate.id}`}
                           checked={selectedCandidates.includes(candidate.id)}
-                          onCheckedChange={() => handleCandidateToggle(candidate.id)}
+                          onChange={() => handleCandidateToggle(candidate.id)}
                         />
-                        <div className="flex-1 min-w-0">
+                        <label
+                          htmlFor={`candidate-${candidate.id}`}
+                          className="flex-1 min-w-0 cursor-pointer">
                           <div className="flex items-center space-x-2">
                             <User className="h-4 w-4 text-muted-foreground" />
                             <h4 className="text-sm font-medium text-gray-900">
@@ -371,7 +373,7 @@ const CreateMappingPage = () => {
                               <strong>Experience:</strong> {candidate.totalExperience || 0} years
                             </div>
                           </div>
-                        </div>
+                        </label>
                       </div>
                     </div>
                   ))}

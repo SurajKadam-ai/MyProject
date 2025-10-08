@@ -26,6 +26,7 @@ import {
 
 const JobFilters = ({
   filters,
+  searchInput = '',
   onFilterChange,
   onClearFilters,
   totalJobs = 0,
@@ -159,7 +160,7 @@ const JobFilters = ({
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
                   placeholder="Search job titles, keywords, or departments..."
-                  value={filters.jobTitle}
+                  value={searchInput}
                   onChange={(e) => onFilterChange('jobTitle', e.target.value)}
                   className="pl-10 pr-4"
                 />
@@ -266,7 +267,7 @@ const JobFilters = ({
             <Input
               id="search"
               placeholder="Search job titles, keywords, or skills..."
-              value={filters.jobTitle}
+              value={searchInput}
               onChange={(e) => onFilterChange('jobTitle', e.target.value)}
               className="pl-10 pr-4 text-base"
             />

@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import {
   ArrowLeft,
   Edit3,
+  SquarePen,
   Copy,
   Trash2,
   Users,
@@ -150,8 +151,12 @@ const JobDetailsPage = () => {
             Duplicate
           </Button>
           {canEdit && (
-            <Button variant="outline" onClick={handleEdit}>
-              <Edit3 className="mr-2 h-4 w-4" />
+            <Button
+              variant="outline"
+              onClick={handleEdit}
+              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 border-amber-200"
+            >
+              <SquarePen className="mr-2 h-4 w-4" />
               Edit
             </Button>
           )}

@@ -10,6 +10,7 @@ import {
   Users,
   Plus,
   Edit,
+  SquarePen,
   Trash2,
   Phone,
   Mail,
@@ -479,15 +480,15 @@ const CandidateEngagementTab = ({ application }) => {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleEditEngagement(engagement)}
-                              className="h-8 w-8 p-0"
+                              className="h-8 w-8 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                             >
-                              <Edit className="h-4 w-4" />
+                              <SquarePen className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDeleteEngagement(engagement.id)}
-                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

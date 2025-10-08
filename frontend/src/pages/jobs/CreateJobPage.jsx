@@ -162,7 +162,9 @@ const CreateJobPage = () => {
     if (!formData.location.trim()) newErrors.location = 'Location is required'
     if (!formData.jobDescription.trim()) newErrors.jobDescription = 'Job description is required'
     if (!formData.requiredSkills.trim()) newErrors.requiredSkills = 'Required skills are needed'
-    if (!formData.experienceRequired) newErrors.experienceRequired = 'Experience required is needed'
+    if (formData.experienceRequired === '' || formData.experienceRequired === null || formData.experienceRequired === undefined) {
+      newErrors.experienceRequired = 'Experience required is needed'
+    }
 
     if (formData.salaryMin && formData.salaryMax) {
       if (Number(formData.salaryMin) >= Number(formData.salaryMax)) {
@@ -206,6 +208,7 @@ const CreateJobPage = () => {
     try {
       const submitData = {
         ...formData,
+        requisitionOwner: user?.id, // Add current user as requisition owner
         numberOfPositions: Number(formData.numberOfPositions),
         experienceRequired: Number(formData.experienceRequired),
         salaryMin: formData.salaryMin ? Number(formData.salaryMin) : null,
@@ -223,6 +226,17 @@ const CreateJobPage = () => {
       navigate('/jobs')
     } catch (error) {
       console.error('Failed to save job:', error)
+
+      // Handle validation errors from backend
+      if (error?.errors && Array.isArray(error.errors)) {
+        const backendErrors = {}
+        error.errors.forEach(err => {
+          if (err.field) {
+            backendErrors[err.field] = err.message
+          }
+        })
+        setErrors(backendErrors)
+      }
     }
   }
 
@@ -256,10 +270,10 @@ const CreateJobPage = () => {
           </Button>
           <div>
             <h1 className="text-3xl font-bold">
-              {isEdit ? 'Edit Job' : 'Create New Job'}
+              {isEdit ? 'Edit Job Requisition' : 'Create New Job Requisition'}
             </h1>
             <p className="text-muted-foreground">
-              {isEdit ? 'Update job details' : 'Fill in the job information'}
+              {isEdit ? 'Update job requisition details' : 'Fill in the job requisition information'}
             </p>
           </div>
         </div>

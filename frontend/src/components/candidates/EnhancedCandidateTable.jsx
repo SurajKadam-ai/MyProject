@@ -19,7 +19,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   Eye,
+  Sparkles,
   Edit,
+  SquarePen,
   Trash2,
   Download,
   ExternalLink,
@@ -464,16 +466,18 @@ const EnhancedCandidateTable = ({ candidates, loading }) => {
               variant="ghost"
               onClick={() => handleView(candidate.id)}
               title="View Profile"
+              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             >
-              <Eye className="h-3 w-3" />
+              <Sparkles className="h-3 w-3" />
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => handleEdit(candidate.id)}
               title="Edit Profile"
+              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
             >
-              <Edit className="h-3 w-3" />
+              <SquarePen className="h-3 w-3" />
             </Button>
             <Button
               size="sm"
@@ -481,7 +485,7 @@ const EnhancedCandidateTable = ({ candidates, loading }) => {
               onClick={() => handleDelete(candidate)}
               title={deleteCheck.canDelete ? "Delete Candidate" : deleteCheck.reason}
               disabled={!allowedActions.delete}
-              className={!allowedActions.delete ? 'opacity-50 cursor-not-allowed' : 'text-destructive hover:text-destructive'}
+              className={!allowedActions.delete ? 'opacity-50 cursor-not-allowed' : 'text-red-600 hover:text-red-700 hover:bg-red-50'}
             >
               <Trash2 className="h-3 w-3" />
             </Button>

@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import Pagination from '@/components/ui/pagination'
 import ConfigurableApplicationsTable from '@/components/applications/ConfigurableApplicationsTable'
 import CompactApplicationFilters from '@/components/applications/CompactApplicationFilters'
-import { FileText, Eye, Edit, RefreshCw, Download, Upload } from 'lucide-react'
+import { FileText, RefreshCw, Download, Upload, Filter } from 'lucide-react'
 import { fetchApplications, setPagination } from '@/store/slices/applicationsSlice'
 
 const ApplicationsPage = () => {
@@ -462,34 +462,54 @@ const ApplicationsPage = () => {
         </Card>
       )}
 
-      {/* Applications Table */}
+      {/* Applications Table with Advanced Compact Header */}
+      <ConfigurableApplicationsTable
+        applications={applications}
+        loading={loading}
+        headerContent={
+          <Card className="border-l-4 border-l-blue-500">
+            <CardContent className="p-4">
+              <div className="space-y-3">
+                {/* Top Row: Count and Filters */}
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  {/* Left: Count and Status */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <h2 className="text-lg font-semibold leading-none">
+                          Applications
+                        </h2>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {pagination.total || 0} total • Page {pagination.page} of {pagination.pages}
+                        </p>
+                      </div>
+                    </div>
+                    {Object.values(filters).some(value => value && value.toString().trim()) && (
+                      <Badge variant="secondary" className="text-xs">
+                        <Filter className="h-3 w-3 mr-1" />
+                        Filtered
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Right: Compact Search & Filters */}
+                  <div className="flex items-center gap-2">
+                    <CompactApplicationFilters
+                      filters={filters}
+                      onFiltersChange={handleFiltersChange}
+                      onClearFilters={clearAllFilters}
+                    />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        }
+      />
+
+      {/* Pagination */}
       <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h2 className="text-xl font-semibold">
-              Applications ({pagination.total || 0})
-            </h2>
-            {Object.values(filters).some(value => value && value.toString().trim()) && (
-              <Badge variant="outline">
-                Filtered results
-              </Badge>
-            )}
-          </div>
-
-          {/* Compact Search & Filters */}
-          <CompactApplicationFilters
-            filters={filters}
-            onFiltersChange={handleFiltersChange}
-            onClearFilters={clearAllFilters}
-          />
-        </div>
-
-        <ConfigurableApplicationsTable
-          applications={applications}
-          loading={loading}
-        />
-
-        {/* Pagination */}
         {!loading && applications.length > 0 && (
           <Pagination
             currentPage={pagination.page}

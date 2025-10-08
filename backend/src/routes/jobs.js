@@ -182,6 +182,8 @@ router.get('/:id', auth, checkPermission('jobs', 'read'), idValidation, async (r
  */
 router.post('/', auth, authorize('admin', 'hr_manager'), jobValidation.create, fileUploadValidation.attachments, async (req, res) => {
   try {
+    console.log('Creating job with data:', JSON.stringify(req.body, null, 2));
+
     const jobData = {
       ...req.body,
       createdBy: req.user.id

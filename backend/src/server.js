@@ -14,6 +14,8 @@ const interviewRoutes = require('./routes/interviews');
 const reportRoutes = require('./routes/reports');
 const adminRoutes = require('./routes/admin');
 const auditRoutes = require('./routes/audit');
+const hrisRoutes = require('./routes/hris');
+const workflowRoutes = require('./routes/workflow');
 
 const errorHandler = require('./middleware/errorHandler');
 const { requestLogger } = require('./middleware/logging');
@@ -84,6 +86,8 @@ app.use(`/api/${apiVersion}/interviews`, interviewRoutes);
 app.use(`/api/${apiVersion}/reports`, reportRoutes);
 app.use(`/api/${apiVersion}/admin`, adminRoutes);
 app.use(`/api/${apiVersion}/audit`, auditRoutes);
+app.use(`/api/${apiVersion}/hris`, hrisRoutes);
+app.use(`/api/${apiVersion}/workflow`, workflowRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

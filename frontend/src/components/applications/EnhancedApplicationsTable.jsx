@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   Eye,
+  Sparkles,
   Edit,
+  SquarePen,
   Trash2,
   MapPin,
   Calendar,
@@ -487,16 +489,18 @@ const EnhancedApplicationsTable = ({ applications, loading }) => {
               variant="ghost"
               onClick={() => handleView(application.id)}
               title="View Application"
+              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             >
-              <Eye className="h-3 w-3" />
+              <Sparkles className="h-3 w-3" />
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={() => handleEdit(application.id)}
               title="Edit Application"
+              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
             >
-              <Edit className="h-3 w-3" />
+              <SquarePen className="h-3 w-3" />
             </Button>
           </div>
         )

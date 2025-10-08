@@ -8,7 +8,9 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Eye,
+  Sparkles,
   Edit,
+  SquarePen,
   Trash2,
   Download,
   ExternalLink,
@@ -388,16 +390,18 @@ const CandidateTable = ({ candidates, loading }) => {
                         variant="ghost"
                         onClick={() => handleView(candidate.id)}
                         title="View Profile"
+                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                       >
-                        <Eye className="h-3 w-3" />
+                        <Sparkles className="h-3 w-3" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => handleEdit(candidate.id)}
                         title="Edit Profile"
+                        className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                       >
-                        <Edit className="h-3 w-3" />
+                        <SquarePen className="h-3 w-3" />
                       </Button>
                       {(() => {
                         const allowedActions = getAllowedActions(candidate)

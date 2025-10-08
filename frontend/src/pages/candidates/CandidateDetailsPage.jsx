@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
   ArrowLeft,
-  Edit,
+  SquarePen,
   Download,
   Mail,
   Phone,
@@ -170,8 +170,8 @@ const CandidateDetailsPage = () => {
               Download Resume
             </Button>
           )}
-          <Button onClick={handleEdit}>
-            <Edit className="h-4 w-4 mr-2" />
+          <Button onClick={handleEdit} className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600">
+            <SquarePen className="h-4 w-4 mr-2" />
             Edit Profile
           </Button>
         </div>

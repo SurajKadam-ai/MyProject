@@ -13,7 +13,8 @@ export const fetchInterviews = createAsyncThunk(
   async (params, { rejectWithValue }) => {
     try {
       const response = await interviewsAPI.getInterviews(params)
-      return response.data
+      // Extract the nested data property from {success: true, data: [...]}
+      return response.data.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch interviews')
     }
@@ -25,7 +26,8 @@ export const fetchInterviewById = createAsyncThunk(
   async (id, { rejectWithValue }) => {
     try {
       const response = await interviewsAPI.getInterview(id)
-      return response.data
+      // Extract the nested data property from {success: true, data: {...}}
+      return response.data.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch interview')
     }
@@ -37,7 +39,8 @@ export const createInterview = createAsyncThunk(
   async (interviewData, { rejectWithValue }) => {
     try {
       const response = await interviewsAPI.createInterview(interviewData)
-      return response.data
+      // Extract the nested data property from {success: true, data: {...}}
+      return response.data.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to create interview')
     }
@@ -49,7 +52,8 @@ export const addFeedback = createAsyncThunk(
   async ({ id, feedback }, { rejectWithValue }) => {
     try {
       const response = await interviewsAPI.addFeedback(id, feedback)
-      return response.data
+      // Extract the nested data property from {success: true, data: {...}}
+      return response.data.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to add feedback')
     }

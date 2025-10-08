@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import {
   Star,
   ChevronRight,
   Edit,
+  SquarePen,
   Plus,
   History,
   X,
@@ -43,10 +44,13 @@ import AuditTrailTab from '@/components/workflow/AuditTrailTab'
 
 const ApplicationDetailsPage = () => {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
   const dispatch = useDispatch()
   const { currentApplication: application, loading } = useSelector((state) => state.applications)
 
-  const [activeTab, setActiveTab] = useState('overview')
+  // Get tab from URL query parameter, default to 'overview'
+  const initialTab = searchParams.get('tab') || 'overview'
+  const [activeTab, setActiveTab] = useState(initialTab)
   const [newNote, setNewNote] = useState('')
   const [newRating, setNewRating] = useState(0)
   const [isPrivateNote, setIsPrivateNote] = useState(false)
@@ -115,6 +119,14 @@ const ApplicationDetailsPage = () => {
       dispatch(fetchApplicationById(id))
     }
   }, [dispatch, id])
+
+  // Update active tab when URL query parameter changes
+  useEffect(() => {
+    const tabParam = searchParams.get('tab')
+    if (tabParam) {
+      setActiveTab(tabParam)
+    }
+  }, [searchParams])
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -408,8 +420,12 @@ const ApplicationDetailsPage = () => {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleOpenEditModal} size="sm">
-            <Edit className="mr-1 h-3 w-3" />
+          <Button
+            onClick={handleOpenEditModal}
+            size="sm"
+            className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+          >
+            <SquarePen className="mr-1 h-3 w-3" />
             Edit
           </Button>
         </div>
@@ -1008,7 +1024,7 @@ const ApplicationDetailsPage = () => {
           <DialogHeader>
             <div className="flex items-center justify-between">
               <DialogTitle className="flex items-center gap-2">
-                <Edit className="h-5 w-5" />
+                <SquarePen className="h-5 w-5" />
                 Edit Application
               </DialogTitle>
               <Button

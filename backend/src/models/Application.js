@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const Candidate = require('./Candidate');
 
 /**
  * @swagger
@@ -255,21 +256,6 @@ class Application {
     return pipeline;
   }
 
-  static async getApplicationsWithDetails(filters = {}) {
-    const applications = await this.findAll(filters);
-
-    return Promise.all(applications.map(async (app) => {
-      const candidate = await db.findById('candidates', app.candidateId);
-      const job = await db.findById('jobRequisitions', app.jobRequisitionId);
-
-      return {
-        ...app,
-        candidate,
-        job
-      };
-    }));
-  }
-
   // Candidate Mapping specific methods
   static async checkExistingMapping(candidateId, jobRequisitionId) {
     const existing = await db.find('applications', {
@@ -327,6 +313,9 @@ class Application {
           nextStage: 'Screening',
           notes: `Mapped by recruiter ${mappedBy} on ${new Date().toISOString()}`
         });
+
+        // Update candidate status to In Progress (consistent with workflow orchestrator)
+        await Candidate.update(candidateId, { status: 'In Progress' });
 
         results.push({
           applicationId: application.id,
@@ -461,7 +450,9 @@ class Application {
       return {
         ...app,
         candidate,
-        job
+        job,
+        candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown Candidate',
+        jobTitle: job ? job.jobTitle : 'Unknown Job'
       };
     }));
   }

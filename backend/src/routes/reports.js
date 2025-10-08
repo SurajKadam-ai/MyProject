@@ -26,20 +26,20 @@ router.get('/dashboard', auth, async (req, res) => {
     const stats = {
       jobs: {
         total: jobs.length,
-        open: jobs.filter(j => j.status === 'open').length,
-        draft: jobs.filter(j => j.status === 'draft').length,
-        closed: jobs.filter(j => j.status === 'closed').length
+        open: jobs.filter(j => j.requisitionStatus === 'Approved').length,
+        draft: jobs.filter(j => j.requisitionStatus === 'Draft').length,
+        closed: jobs.filter(j => j.requisitionStatus === 'Closed').length
       },
       candidates: {
         total: candidates.length,
-        active: candidates.filter(c => c.status === 'active').length,
-        inactive: candidates.filter(c => c.status === 'inactive').length
+        active: candidates.filter(c => !['Rejected', 'Hired'].includes(c.status)).length,
+        inactive: candidates.filter(c => ['Rejected', 'Hired'].includes(c.status)).length
       },
       applications: {
         total: applications.length,
         applied: applications.filter(a => a.status === 'applied').length,
         screening: applications.filter(a => a.status === 'screening').length,
-        interviewed: applications.filter(a => a.status === 'interviewed').length,
+        interviewed: applications.filter(a => a.status === 'interviewing').length,
         hired: applications.filter(a => a.status === 'hired').length,
         rejected: applications.filter(a => a.status === 'rejected').length
       },
@@ -477,5 +477,171 @@ router.get('/recruiter-performance', auth, async (req, res) => {
     });
   }
 });
+
+/**
+ * @swagger
+ * /reports/recent-activity:
+ *   get:
+ *     summary: Get recent activity across the system
+ *     tags: [Reports]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         description: Number of activities to fetch (default 10, max 50)
+ */
+router.get('/recent-activity', auth, async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 10, 50);
+
+    // Get recent applications, interviews, candidates, and jobs
+    const applications = await Application.findAll();
+    const interviews = await Interview.findAll();
+    const candidates = await Candidate.findAll();
+    const jobs = await JobRequisition.findAll();
+
+    const activities = [];
+
+    // Process applications
+    applications.slice(0, 30).forEach(app => {
+      const candidate = candidates.find(c => c.id === app.candidateId);
+      const job = jobs.find(j => j.id === app.jobRequisitionId);
+
+      // Application created activity
+      if (app.appliedDate) {
+        activities.push({
+          id: `app-${app.id}`,
+          type: 'application',
+          action: 'New application received',
+          candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown',
+          jobTitle: job?.jobTitle || 'Unknown Position',
+          timestamp: new Date(app.appliedDate),
+          status: app.status,
+          icon: 'FileText',
+          color: 'text-blue-600'
+        });
+      }
+
+      // Status change activities
+      if (app.status === 'screening') {
+        activities.push({
+          id: `app-screen-${app.id}`,
+          type: 'application',
+          action: 'Application moved to screening',
+          candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown',
+          jobTitle: job?.jobTitle || 'Unknown Position',
+          timestamp: new Date(app.updatedAt || app.appliedDate),
+          status: app.status,
+          icon: 'Activity',
+          color: 'text-yellow-600'
+        });
+      }
+
+      if (app.status === 'hired') {
+        activities.push({
+          id: `app-hired-${app.id}`,
+          type: 'hire',
+          action: 'Candidate hired',
+          candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown',
+          jobTitle: job?.jobTitle || 'Unknown Position',
+          timestamp: new Date(app.updatedAt || app.appliedDate),
+          status: app.status,
+          icon: 'CheckCircle',
+          color: 'text-green-600'
+        });
+      }
+    });
+
+    // Process interviews
+    interviews.slice(0, 20).forEach(interview => {
+      const application = applications.find(a => a.id === interview.applicationId);
+      const candidate = candidates.find(c => c.id === application?.candidateId);
+      const job = jobs.find(j => j.id === application?.jobRequisitionId);
+
+      if (interview.status === 'scheduled') {
+        activities.push({
+          id: `int-${interview.id}`,
+          type: 'interview',
+          action: 'Interview scheduled',
+          candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown',
+          jobTitle: job?.jobTitle || 'Unknown Position',
+          timestamp: new Date(interview.createdAt),
+          status: interview.status,
+          icon: 'Calendar',
+          color: 'text-purple-600'
+        });
+      }
+
+      if (interview.status === 'completed') {
+        activities.push({
+          id: `int-comp-${interview.id}`,
+          type: 'interview',
+          action: 'Interview completed',
+          candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'Unknown',
+          jobTitle: job?.jobTitle || 'Unknown Position',
+          timestamp: new Date(interview.updatedAt || interview.createdAt),
+          status: interview.status,
+          icon: 'CheckCircle',
+          color: 'text-green-600'
+        });
+      }
+    });
+
+    // Process new jobs
+    jobs.slice(0, 10).forEach(job => {
+      if (job.requisitionStatus === 'Approved') {
+        activities.push({
+          id: `job-${job.id}`,
+          type: 'job',
+          action: 'New job posted',
+          jobTitle: job.jobTitle,
+          timestamp: new Date(job.requisitionDate),
+          status: job.requisitionStatus,
+          icon: 'Briefcase',
+          color: 'text-orange-600'
+        });
+      }
+    });
+
+    // Sort by timestamp descending and limit
+    const sortedActivities = activities
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, limit)
+      .map(activity => ({
+        ...activity,
+        timestamp: activity.timestamp.toISOString(),
+        timeAgo: getTimeAgo(activity.timestamp)
+      }));
+
+    res.json({
+      success: true,
+      data: sortedActivities
+    });
+  } catch (error) {
+    console.error('Recent activity error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Helper function to calculate time ago
+function getTimeAgo(date) {
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  return date.toLocaleDateString();
+}
 
 module.exports = router;

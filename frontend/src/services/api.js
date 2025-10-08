@@ -119,6 +119,7 @@ export const reportsAPI = {
   getDashboardStats: () => api.get('/reports/dashboard'),
   getHiringFunnel: (params) => api.get('/reports/hiring-funnel', { params }),
   getInterviewStats: (params) => api.get('/reports/interview-stats', { params }),
+  getRecentActivity: (params) => api.get('/reports/recent-activity', { params }),
 
   // Detailed Reports
   getRecruitmentFunnel: (params) => api.get('/reports/recruitment-funnel', { params }),

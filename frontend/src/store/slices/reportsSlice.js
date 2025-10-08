@@ -4,6 +4,7 @@ import { reportsAPI } from '../../services/api'
 const initialState = {
   dashboardStats: null,
   hiringFunnel: null,
+  recentActivity: [],
   loading: false,
   error: null,
 }
@@ -13,7 +14,7 @@ export const fetchDashboardStats = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const response = await reportsAPI.getDashboardStats()
-      return response.data
+      return response.data.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch dashboard stats')
     }
@@ -28,6 +29,18 @@ export const fetchHiringFunnel = createAsyncThunk(
       return response.data
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to fetch hiring funnel')
+    }
+  }
+)
+
+export const fetchRecentActivity = createAsyncThunk(
+  'reports/fetchRecentActivity',
+  async (params, { rejectWithValue }) => {
+    try {
+      const response = await reportsAPI.getRecentActivity(params)
+      return response.data.data
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch recent activity')
     }
   }
 )
@@ -56,6 +69,18 @@ const reportsSlice = createSlice({
       })
       .addCase(fetchHiringFunnel.fulfilled, (state, action) => {
         state.hiringFunnel = action.payload
+      })
+      .addCase(fetchRecentActivity.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(fetchRecentActivity.fulfilled, (state, action) => {
+        state.loading = false
+        state.recentActivity = action.payload
+      })
+      .addCase(fetchRecentActivity.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
       })
   },
 })

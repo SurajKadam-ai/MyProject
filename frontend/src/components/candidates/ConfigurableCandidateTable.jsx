@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo, useCallback } from 'react'
 import 'react-resizable/css/styles.css'
 import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
@@ -15,7 +15,8 @@ import { HTML5Backend } from 'react-dnd-html5-backend'
 import ColumnSettingsPanel from './ColumnSettingsPanel'
 import {
   Eye,
-  Edit,
+  Sparkles,
+  SquarePen,
   Trash2,
   Download,
   MapPin,
@@ -31,7 +32,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 
-const ConfigurableCandidateTable = ({ candidates, loading }) => {
+const ConfigurableCandidateTable = ({ candidates, loading, headerContent }) => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const [sortField, setSortField] = useState('')
@@ -44,6 +45,11 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
     applications: [],
     applicationCount: 0
   })
+
+  // Advanced features state
+  const [selectedRows, setSelectedRows] = useState([])
+  const [expandedRows, setExpandedRows] = useState([])
+  const [hoveredRow, setHoveredRow] = useState(null)
 
   // Define all available columns with their configuration
   const allColumns = [
@@ -184,19 +190,44 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
 
   // Initialize column order from localStorage or defaults
   const [columnOrder, setColumnOrder] = useState(() => {
+    // Check version to force reset when column order changes
+    const savedVersion = localStorage.getItem('candidates-column-order-version')
+    const currentVersion = 'v2-actions-first' // Change this to force reset
+
     const saved = localStorage.getItem('candidates-column-order')
-    if (saved) {
-      try {
-        const savedOrder = JSON.parse(saved)
-        // Ensure all columns are present
-        const allColumnIds = allColumns.map(col => col.id)
-        const missingColumns = allColumnIds.filter(id => !savedOrder.includes(id))
-        return [...savedOrder, ...missingColumns]
-      } catch {
-        return allColumns.map(col => col.id)
+
+    // If version mismatch or no saved order, use default with Actions first
+    if (savedVersion !== currentVersion || !saved) {
+      // Default order with Actions first
+      const defaultOrder = allColumns.map(col => col.id)
+      const actionsIndex = defaultOrder.indexOf('actions')
+      if (actionsIndex > -1) {
+        defaultOrder.splice(actionsIndex, 1)
+        defaultOrder.unshift('actions')
       }
+      // Save the new version
+      localStorage.setItem('candidates-column-order-version', currentVersion)
+      localStorage.setItem('candidates-column-order', JSON.stringify(defaultOrder))
+      return defaultOrder
     }
-    return allColumns.map(col => col.id)
+
+    // Use saved order if version matches
+    try {
+      const savedOrder = JSON.parse(saved)
+      // Ensure all columns are present
+      const allColumnIds = allColumns.map(col => col.id)
+      const missingColumns = allColumnIds.filter(id => !savedOrder.includes(id))
+      return [...savedOrder, ...missingColumns]
+    } catch {
+      // Default order with Actions first
+      const defaultOrder = allColumns.map(col => col.id)
+      const actionsIndex = defaultOrder.indexOf('actions')
+      if (actionsIndex > -1) {
+        defaultOrder.splice(actionsIndex, 1)
+        defaultOrder.unshift('actions')
+      }
+      return defaultOrder
+    }
   })
 
   // Initialize column widths from localStorage or defaults
@@ -268,7 +299,13 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
   // Reset columns to defaults
   const handleReset = () => {
     const defaultVisible = allColumns.filter(col => col.defaultVisible).map(col => col.id)
+    // Default order with Actions first
     const defaultOrder = allColumns.map(col => col.id)
+    const actionsIndex = defaultOrder.indexOf('actions')
+    if (actionsIndex > -1) {
+      defaultOrder.splice(actionsIndex, 1)
+      defaultOrder.unshift('actions')
+    }
     const defaultWidths = allColumns.reduce((acc, col) => {
       acc[col.id] = col.width
       return acc
@@ -426,18 +463,54 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
   // Component utilities (same as Enhanced version)
   const getStatusBadge = (status) => {
     const statusConfig = {
-      'New': { variant: 'secondary', label: 'New' },
-      'In Progress': { variant: 'outline', label: 'In Progress' },
-      'Interview Scheduled': { variant: 'default', label: 'Interview Scheduled' },
-      'On Hold': { variant: 'secondary', label: 'On Hold' },
-      'Offered': { variant: 'default', label: 'Offered' },
-      'Rejected': { variant: 'destructive', label: 'Rejected' },
-      'Hired': { variant: 'default', label: 'Hired' }
+      'New': {
+        variant: 'secondary',
+        label: 'New',
+        color: 'bg-blue-100 text-blue-800 border-blue-200',
+        icon: '🆕'
+      },
+      'In Progress': {
+        variant: 'outline',
+        label: 'In Progress',
+        color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+        icon: '⏳'
+      },
+      'Interview Scheduled': {
+        variant: 'default',
+        label: 'Interview Scheduled',
+        color: 'bg-purple-100 text-purple-800 border-purple-200',
+        icon: '📅'
+      },
+      'On Hold': {
+        variant: 'secondary',
+        label: 'On Hold',
+        color: 'bg-orange-100 text-orange-800 border-orange-200',
+        icon: '⏸️'
+      },
+      'Offered': {
+        variant: 'default',
+        label: 'Offered',
+        color: 'bg-green-100 text-green-800 border-green-200',
+        icon: '📝'
+      },
+      'Rejected': {
+        variant: 'destructive',
+        label: 'Rejected',
+        color: 'bg-red-100 text-red-800 border-red-200',
+        icon: '❌'
+      },
+      'Hired': {
+        variant: 'default',
+        label: 'Hired',
+        color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: '✅'
+      }
     }
 
     const config = statusConfig[status] || statusConfig['New']
     return (
-      <Badge variant={config.variant} className="text-xs">
+      <Badge className={`text-xs font-medium border ${config.color}`}>
+        <span className="mr-1">{config.icon}</span>
         {config.label}
       </Badge>
     )
@@ -537,6 +610,142 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
       window.open(resumeUrl, '_blank')
     } else {
       alert(`No resume available for ${candidateName}`)
+    }
+  }
+
+  // Handle export selected candidates
+  const handleExportSelected = () => {
+    try {
+      const selectedCandidates = candidates.filter(c => selectedRows.includes(c.id))
+
+      if (selectedCandidates.length === 0) {
+        alert('No candidates selected for export')
+        return
+      }
+
+      // Prepare CSV headers
+      const headers = [
+        'ID',
+        'Candidate Code',
+        'First Name',
+        'Last Name',
+        'Email',
+        'Phone',
+        'Current Location',
+        'Total Experience',
+        'Primary Skills',
+        'Other Skills',
+        'Expected Salary',
+        'Notice Period',
+        'Source',
+        'Status',
+        'Created At'
+      ]
+
+      // Prepare CSV data
+      const csvData = selectedCandidates.map(candidate => [
+        candidate.id || '',
+        candidate.candidate_code || '',
+        candidate.firstName || '',
+        candidate.lastName || '',
+        candidate.email || '',
+        candidate.phone || '',
+        candidate.currentLocation || '',
+        candidate.totalExperience || '',
+        candidate.primarySkills || '',
+        candidate.otherSkills || '',
+        candidate.expectedSalary || '',
+        candidate.noticePeriod || '',
+        candidate.source || '',
+        candidate.status || '',
+        candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString() : ''
+      ])
+
+      // Convert to CSV format
+      const csvContent = [headers, ...csvData]
+        .map(row => row.map(field => `"${field}"`).join(','))
+        .join('\n')
+
+      // Create and download file
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.setAttribute('href', url)
+      link.setAttribute('download', `selected_candidates_${new Date().toISOString().split('T')[0]}.csv`)
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      alert(`Successfully exported ${selectedCandidates.length} candidate(s) to CSV file!`)
+
+      // Clear selection after export
+      setSelectedRows([])
+    } catch (error) {
+      console.error('Export failed:', error)
+      alert(`Failed to export candidates: ${error.message}. Please try again.`)
+    }
+  }
+
+  // Handle bulk delete selected candidates
+  const handleBulkDelete = async () => {
+    if (selectedRows.length === 0) {
+      alert('No candidates selected for deletion')
+      return
+    }
+
+    const confirmMessage = `Are you sure you want to delete ${selectedRows.length} candidate(s)? This action cannot be undone.`
+
+    if (!window.confirm(confirmMessage)) {
+      return
+    }
+
+    try {
+      let successCount = 0
+      let failCount = 0
+      const errors = []
+
+      for (const candidateId of selectedRows) {
+        const candidate = candidates.find(c => c.id === candidateId)
+        if (!candidate) continue
+
+        try {
+          await dispatch(deleteCandidate({ id: candidateId, cascade: false })).unwrap()
+          successCount++
+        } catch (error) {
+          // If it requires cascade, try with cascade
+          if (error.data?.requiresCascade) {
+            try {
+              await dispatch(deleteCandidate({ id: candidateId, cascade: true })).unwrap()
+              successCount++
+            } catch (cascadeError) {
+              failCount++
+              errors.push(`${candidate.firstName} ${candidate.lastName}: ${cascadeError.message}`)
+            }
+          } else {
+            failCount++
+            errors.push(`${candidate.firstName} ${candidate.lastName}: ${error.message || error}`)
+          }
+        }
+      }
+
+      // Clear selection
+      setSelectedRows([])
+
+      // Show results
+      let message = `Bulk delete completed:\n✓ ${successCount} deleted successfully`
+      if (failCount > 0) {
+        message += `\n✗ ${failCount} failed`
+        if (errors.length > 0) {
+          message += `\n\nErrors:\n${errors.slice(0, 5).join('\n')}`
+          if (errors.length > 5) {
+            message += `\n... and ${errors.length - 5} more`
+          }
+        }
+      }
+      alert(message)
+    } catch (error) {
+      alert(`Bulk delete failed: ${error.message}`)
     }
   }
 
@@ -679,34 +888,48 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
       case 'actions':
         const allowedActions = getAllowedActions(candidate)
         const deleteCheck = canDeleteCandidate(candidate)
+        const isHovered = hoveredRow === candidate.id
+
         return (
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleView(candidate.id)}
-              title="View Profile"
-            >
-              <Eye className="h-3 w-3" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleEdit(candidate.id)}
-              title="Edit Profile"
-            >
-              <Edit className="h-3 w-3" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleDelete(candidate)}
-              title={deleteCheck.canDelete ? "Delete Candidate" : deleteCheck.reason}
-              disabled={!allowedActions.delete}
-              className={!allowedActions.delete ? 'opacity-50 cursor-not-allowed' : 'text-destructive hover:text-destructive'}
-            >
-              <Trash2 className="h-3 w-3" />
-            </Button>
+          <div className="flex gap-1 items-center">
+            {/* Quick View Badge */}
+            {candidate.jobMappings && candidate.jobMappings.length > 0 && (
+              <Badge variant="secondary" className="text-xs mr-2">
+                {candidate.jobMappings.length} {candidate.jobMappings.length === 1 ? 'Job' : 'Jobs'}
+              </Badge>
+            )}
+
+            {/* Action Buttons - Show on Hover */}
+            <div className={`flex gap-1 transition-opacity ${isHovered ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleView(candidate.id)}
+                title="View Profile"
+                className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleEdit(candidate.id)}
+                title="Edit Profile"
+                className="h-7 w-7 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+              >
+                <SquarePen className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleDelete(candidate)}
+                title={deleteCheck.canDelete ? "Delete Candidate" : deleteCheck.reason}
+                disabled={!allowedActions.delete}
+                className={`h-7 w-7 p-0 ${!allowedActions.delete ? 'opacity-50 cursor-not-allowed' : 'text-red-600 hover:text-red-700 hover:bg-red-50'}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         )
 
@@ -744,19 +967,22 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
 
   const visibleColumnsConfig = getVisibleColumns()
 
-  return (
-    <div className="space-y-4">
-      {/* External Column Controls */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h3 className="text-lg font-semibold">
-            Candidates ({candidates.length})
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Showing {visibleColumns.length} of {allColumns.length} columns
-          </p>
+  // Column settings panel component to be embedded in header
+  const columnSettingsSection = (
+    <div className="border-t border-border pt-3 mt-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-medium text-muted-foreground">
+              Showing {visibleColumns.length} of {allColumns.length} columns
+            </span>
+            {visibleColumns.length < allColumns.length && (
+              <Badge variant="outline" className="text-xs">
+                {allColumns.length - visibleColumns.length} hidden
+              </Badge>
+            )}
+          </div>
         </div>
-
         <ColumnSettingsPanel
           allColumns={columnOrder}
           visibleColumns={visibleColumns}
@@ -765,15 +991,99 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
           onReset={resetColumns}
         />
       </div>
+    </div>
+  )
 
-      {/* Resizable and Reorderable Table */}
-      <Card>
+  return (
+    <div className="space-y-4">
+      {/* Integrated Header with Column Settings */}
+      {headerContent ? (
+        <div>
+          {React.cloneElement(headerContent, {
+            children: (
+              <>
+                {headerContent.props.children}
+                <CardContent className="px-4 pb-4 pt-0">
+                  {columnSettingsSection}
+                </CardContent>
+              </>
+            )
+          })}
+        </div>
+      ) : (
+        <Card className="border-l-4 border-l-purple-500">
+          <CardContent className="p-3">
+            {columnSettingsSection}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Advanced Table Structure */}
+      <Card className="overflow-hidden">
+        {/* Bulk Actions Bar */}
+        {selectedRows.length > 0 && (
+          <div className="bg-blue-50 border-b border-blue-200 px-4 py-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-blue-900">
+                  {selectedRows.length} candidate{selectedRows.length > 1 ? 's' : ''} selected
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedRows([])}
+                  className="h-7 text-xs"
+                >
+                  Clear Selection
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs"
+                  onClick={handleExportSelected}
+                >
+                  <Download className="h-3 w-3 mr-1" />
+                  Export Selected
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs text-red-600 hover:text-red-700"
+                  onClick={handleBulkDelete}
+                >
+                  <Trash2 className="h-3 w-3 mr-1" />
+                  Delete Selected
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <DndProvider backend={HTML5Backend}>
               <Table className="min-w-full table-auto">
                 <TableHeader>
-                  <TableRow className="group">
+                  <TableRow className="group bg-muted/50">
+                    {/* Checkbox Column */}
+                    <TableHead className="w-12 sticky left-0 bg-muted/50 z-10">
+                      <div className="flex items-center justify-center">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded border-gray-300"
+                          checked={selectedRows.length === sortedCandidates.length && sortedCandidates.length > 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedRows(sortedCandidates.map(c => c.id))
+                            } else {
+                              setSelectedRows([])
+                            }
+                          }}
+                        />
+                      </div>
+                    </TableHead>
                     {orderedColumns.map((column, index) =>
                       visibleColumns.includes(column.id) && (
                         <DraggableHeader
@@ -786,13 +1096,41 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedCandidates.map((candidate) => (
-                    <TableRow key={candidate.id} className="hover:bg-muted/25">
+                  {sortedCandidates.map((candidate, idx) => (
+                    <TableRow
+                      key={candidate.id}
+                      className={`
+                        transition-colors duration-150
+                        ${selectedRows.includes(candidate.id) ? 'bg-blue-50/50' : ''}
+                        ${hoveredRow === candidate.id ? 'bg-muted/40' : 'hover:bg-muted/25'}
+                        ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}
+                      `}
+                      onMouseEnter={() => setHoveredRow(candidate.id)}
+                      onMouseLeave={() => setHoveredRow(null)}
+                    >
+                      {/* Checkbox Column */}
+                      <TableCell className="w-12 sticky left-0 bg-inherit z-10">
+                        <div className="flex items-center justify-center">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded border-gray-300"
+                            checked={selectedRows.includes(candidate.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedRows([...selectedRows, candidate.id])
+                              } else {
+                                setSelectedRows(selectedRows.filter(id => id !== candidate.id))
+                              }
+                            }}
+                          />
+                        </div>
+                      </TableCell>
                       {orderedColumns.map((column) =>
                         visibleColumns.includes(column.id) && (
                           <TableCell
                             key={column.id}
                             style={{ width: columnWidths[column.id] || column.width }}
+                            className="relative"
                           >
                             {renderCell(column, candidate)}
                           </TableCell>
@@ -804,6 +1142,17 @@ const ConfigurableCandidateTable = ({ candidates, loading }) => {
               </Table>
             </DndProvider>
           </div>
+
+          {/* Empty State */}
+          {sortedCandidates.length === 0 && !loading && (
+            <div className="text-center py-12">
+              <User className="mx-auto h-12 w-12 text-muted-foreground/50" />
+              <h3 className="mt-4 text-sm font-medium text-gray-900">No candidates found</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Try adjusting your search filters or add new candidates.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

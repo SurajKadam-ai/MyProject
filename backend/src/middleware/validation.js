@@ -4,14 +4,21 @@ const handleValidationErrors = (req, res, next) => {
   const errors = validationResult(req);
 
   if (!errors.isEmpty()) {
+    console.log('Request body:', JSON.stringify(req.body, null, 2));
+
+    const errorDetails = errors.array().map(error => ({
+      field: error.path || error.param,
+      message: error.msg,
+      value: error.value,
+      location: error.location
+    }));
+
+    console.log('Validation failed:', JSON.stringify(errorDetails, null, 2));
+
     return res.status(400).json({
       success: false,
       message: 'Validation failed',
-      errors: errors.array().map(error => ({
-        field: error.param,
-        message: error.msg,
-        value: error.value
-      }))
+      errors: errorDetails
     });
   }
 
@@ -93,7 +100,7 @@ const jobValidation = {
       .withMessage('Job Title is required.'),
     body('requisitionDate')
       .isISO8601()
-      .withMessage('Job Title is required.')
+      .withMessage('Valid requisition date is required.')
       .custom((value) => {
         const reqDate = new Date(value);
         const today = new Date();
@@ -105,14 +112,14 @@ const jobValidation = {
       }),
     body('requisitionStatus')
       .isIn(['Draft', 'Pending Approval', 'Approved', 'Rejected', 'On Hold', 'Cancelled'])
-      .withMessage('Job Title is required.'),
+      .withMessage('Valid requisition status is required.'),
     body('department')
       .trim()
       .isLength({ min: 1 })
       .withMessage('Please select a department.'),
     body('requisitionOwner')
       .notEmpty()
-      .withMessage('Job Title is required.'),
+      .withMessage('Requisition owner is required.'),
     body('jobType')
       .isIn(['Full-time', 'Part-time', 'Hourly'])
       .withMessage('Please select a job type (Full-time, Part-time, Hourly).'),
@@ -121,18 +128,21 @@ const jobValidation = {
       .withMessage('Please select employment category (Employee, Contract, Internship).'),
     body('location')
       .isIn(['USA', 'India'])
-      .withMessage('Job Title is required.'),
+      .withMessage('Valid location is required.'),
     body('numberOfPositions')
+      .toInt()
       .isInt({ min: 1, max: 999 })
       .withMessage('Number of positions must be at least 1.'),
     body('salaryMin')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toFloat()
       .isFloat({ min: 0 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Minimum salary must be a positive number.'),
     body('salaryMax')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toFloat()
       .isFloat({ min: 0 })
-      .withMessage('Job Title is required.')
+      .withMessage('Maximum salary must be a positive number.')
       .custom((value, { req }) => {
         if (value && req.body.salaryMin && parseFloat(value) < parseFloat(req.body.salaryMin)) {
           throw new Error('Maximum salary must be greater than or equal to minimum salary.');
@@ -146,14 +156,15 @@ const jobValidation = {
     body('requiredSkills')
       .trim()
       .isLength({ min: 2, max: 2000 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Required skills must be between 2 and 2000 characters.'),
     body('experienceRequired')
+      .toInt()
       .isInt({ min: 0, max: 99 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Experience required must be between 0 and 99 years.'),
     body('expectedJoiningDate')
       .optional()
       .isISO8601()
-      .withMessage('Job Title is required.')
+      .withMessage('Valid expected joining date is required.')
       .custom((value, { req }) => {
         if (value && req.body.requisitionDate) {
           const joiningDate = new Date(value);
@@ -166,22 +177,22 @@ const jobValidation = {
       }),
     body('priority')
       .isIn(['High', 'Medium', 'Low'])
-      .withMessage('Job Title is required.'),
+      .withMessage('Valid priority is required.'),
     body('comments')
       .optional()
       .trim()
       .isLength({ max: 1000 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Comments cannot exceed 1000 characters.'),
     body('projectClientName')
       .optional()
       .trim()
       .isLength({ max: 20 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Project/Client name cannot exceed 20 characters.'),
     body('recommendedInterviewPanel')
-      .optional()
+      .optional({ checkFalsy: true })
       .trim()
       .isLength({ min: 5, max: 30 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Recommended Interview Panel must be between 5 and 30 characters.'),
     handleValidationErrors
   ],
 
@@ -230,17 +241,20 @@ const jobValidation = {
       .isIn(['USA', 'India'])
       .withMessage('Job Title is required.'),
     body('numberOfPositions')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toInt()
       .isInt({ min: 1, max: 999 })
       .withMessage('Number of positions must be at least 1.'),
     body('salaryMin')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toFloat()
       .isFloat({ min: 0 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Minimum salary must be a positive number.'),
     body('salaryMax')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toFloat()
       .isFloat({ min: 0 })
-      .withMessage('Job Title is required.')
+      .withMessage('Maximum salary must be a positive number.')
       .custom((value, { req }) => {
         if (value && req.body.salaryMin && parseFloat(value) < parseFloat(req.body.salaryMin)) {
           throw new Error('Maximum salary must be greater than or equal to minimum salary.');
@@ -258,13 +272,14 @@ const jobValidation = {
       .isLength({ min: 2, max: 2000 })
       .withMessage('Job Title is required.'),
     body('experienceRequired')
-      .optional()
+      .optional({ checkFalsy: false })
+      .toInt()
       .isInt({ min: 0, max: 99 })
       .withMessage('Job Title is required.'),
     body('expectedJoiningDate')
       .optional()
       .isISO8601()
-      .withMessage('Job Title is required.')
+      .withMessage('Valid expected joining date is required.')
       .custom((value, { req }) => {
         if (value && req.body.requisitionDate) {
           const joiningDate = new Date(value);
@@ -283,17 +298,17 @@ const jobValidation = {
       .optional()
       .trim()
       .isLength({ max: 1000 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Comments cannot exceed 1000 characters.'),
     body('projectClientName')
       .optional()
       .trim()
       .isLength({ max: 20 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Project/Client name cannot exceed 20 characters.'),
     body('recommendedInterviewPanel')
-      .optional()
+      .optional({ checkFalsy: true })
       .trim()
       .isLength({ min: 5, max: 30 })
-      .withMessage('Job Title is required.'),
+      .withMessage('Recommended Interview Panel must be between 5 and 30 characters.'),
     handleValidationErrors
   ]
 };
@@ -388,19 +403,25 @@ const interviewValidation = {
     body('applicationId')
       .notEmpty()
       .withMessage('Application ID is required'),
+    body('interviewerId')
+      .notEmpty()
+      .withMessage('Interviewer ID is required'),
     body('type')
-      .isIn(['phone-screen', 'video-call', 'in-person', 'technical', 'panel', 'behavioral'])
+      .isIn(['phone', 'video', 'in-person', 'technical', 'panel'])
       .withMessage('Valid interview type is required'),
-    body('scheduledAt')
-      .isISO8601()
+    body('scheduledDate')
+      .notEmpty()
       .withMessage('Valid scheduled date is required'),
     body('duration')
       .optional()
       .isInt({ min: 15, max: 480 })
       .withMessage('Duration must be between 15 and 480 minutes'),
-    body('interviewers')
-      .isArray({ min: 1 })
-      .withMessage('At least one interviewer is required'),
+    body('location')
+      .optional()
+      .trim(),
+    body('notes')
+      .optional()
+      .trim(),
     handleValidationErrors
   ],
 

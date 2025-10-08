@@ -11,7 +11,8 @@ import { HTML5Backend } from 'react-dnd-html5-backend'
 import ColumnSettingsPanel from '@/components/candidates/ColumnSettingsPanel'
 import {
   Eye,
-  Edit,
+  Sparkles,
+  SquarePen,
   Trash2,
   MapPin,
   Calendar,
@@ -27,13 +28,19 @@ import {
   MessageSquare,
   DollarSign,
   Target,
-  GripVertical
+  GripVertical,
+  Download
 } from 'lucide-react'
 
-const ConfigurableApplicationsTable = ({ applications, loading }) => {
+const ConfigurableApplicationsTable = ({ applications, loading, headerContent }) => {
   const navigate = useNavigate()
   const [sortField, setSortField] = useState('')
   const [sortDirection, setSortDirection] = useState('asc')
+
+  // Advanced features state
+  const [selectedRows, setSelectedRows] = useState([])
+  const [expandedRows, setExpandedRows] = useState([])
+  const [hoveredRow, setHoveredRow] = useState(null)
 
   // Define all available columns for applications
   const allColumns = [
@@ -451,22 +458,205 @@ const ConfigurableApplicationsTable = ({ applications, loading }) => {
     }
   })
 
-  // Status badge styling
-  const getStatusBadge = (status) => {
-    const statusConfig = {
-      'applied': { variant: 'secondary', label: 'Applied' },
-      'screening': { variant: 'outline', label: 'Screening' },
-      'interviewing': { variant: 'default', label: 'Interviewing' },
-      'interviewed': { variant: 'default', label: 'Interviewed' },
-      'offer': { variant: 'default', label: 'Offer' },
-      'hired': { variant: 'default', label: 'Hired' },
-      'rejected': { variant: 'destructive', label: 'Rejected' },
-      'withdrawn': { variant: 'secondary', label: 'Withdrawn' }
+  // Bulk operation handlers
+  const handleExportSelected = () => {
+    const selectedApplications = applications.filter(app => selectedRows.includes(app.id))
+
+    if (selectedApplications.length === 0) {
+      alert('Please select applications to export')
+      return
     }
 
-    const config = statusConfig[status] || statusConfig['applied']
+    try {
+      // Prepare CSV headers
+      const headers = [
+        'Application ID',
+        'Application Code',
+        'Candidate First Name',
+        'Candidate Last Name',
+        'Candidate Email',
+        'Candidate Phone',
+        'Job Title',
+        'Department',
+        'Job Location',
+        'Application Status',
+        'Current Stage',
+        'Applied Date',
+        'Last Updated',
+        'Source',
+        'Score',
+        'Experience',
+        'Primary Skills',
+        'Expected Salary',
+        'Notice Period',
+        'Notes'
+      ]
+
+      // Prepare CSV data
+      const csvData = selectedApplications.map(application => [
+        application.id || '',
+        application.application_code || '',
+        application.candidate?.firstName || '',
+        application.candidate?.lastName || '',
+        application.candidate?.email || '',
+        application.candidate?.phone || '',
+        application.job?.title || application.jobTitle || '',
+        application.job?.department || '',
+        application.job?.location || '',
+        application.status || '',
+        application.currentStage || '',
+        application.appliedDate ? new Date(application.appliedDate).toLocaleDateString() : '',
+        application.updatedAt ? new Date(application.updatedAt).toLocaleDateString() : '',
+        application.source || '',
+        application.score || '',
+        application.candidate?.totalExperience || '',
+        application.candidate?.primarySkills || '',
+        application.candidate?.expectedSalary || '',
+        application.candidate?.noticePeriod || '',
+        application.notes || ''
+      ])
+
+      // Convert to CSV format
+      const csvContent = [headers, ...csvData]
+        .map(row => row.map(field => `"${field}"`).join(','))
+        .join('\n')
+
+      // Create and download file
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.setAttribute('href', url)
+      link.setAttribute('download', `selected_applications_${new Date().toISOString().split('T')[0]}.csv`)
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      console.log(`Exported ${selectedApplications.length} applications to CSV`)
+
+      // Clear selection and show success message
+      setSelectedRows([])
+      alert(`Successfully exported ${selectedApplications.length} application(s) to CSV file!`)
+    } catch (error) {
+      console.error('Export failed:', error)
+      alert(`Failed to export applications: ${error.message}. Please try again.`)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedRows.length === 0) {
+      alert('Please select applications to delete')
+      return
+    }
+
+    const confirmMessage = `Are you sure you want to delete ${selectedRows.length} application(s)?\n\nThis action cannot be undone.`
+
+    if (!confirm(confirmMessage)) {
+      return
+    }
+
+    let successCount = 0
+    let failCount = 0
+    const errors = []
+
+    for (const applicationId of selectedRows) {
+      try {
+        const response = await fetch(`http://localhost:5000/api/v1/applications/${applicationId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        })
+
+        const result = await response.json()
+
+        if (result.success) {
+          successCount++
+        } else {
+          failCount++
+          errors.push(`Application ${applicationId}: ${result.message}`)
+        }
+      } catch (error) {
+        failCount++
+        errors.push(`Application ${applicationId}: ${error.message}`)
+      }
+    }
+
+    // Clear selection
+    setSelectedRows([])
+
+    // Show results
+    let message = `Bulk delete completed:\n✓ ${successCount} deleted successfully`
+    if (failCount > 0) {
+      message += `\n✗ ${failCount} failed`
+      if (errors.length > 0) {
+        message += `\n\nErrors:\n${errors.slice(0, 5).join('\n')}`
+        if (errors.length > 5) {
+          message += `\n... and ${errors.length - 5} more errors`
+        }
+      }
+    }
+
+    alert(message)
+
+    // Refresh the applications list
+    window.location.reload()
+  }
+
+  // Enhanced status badge styling with colors and icons
+  const getStatusBadge = (status) => {
+    const statusConfig = {
+      'applied': {
+        color: 'bg-blue-100 text-blue-800 border-blue-200',
+        icon: '📝',
+        label: 'Applied'
+      },
+      'screening': {
+        color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+        icon: '🔍',
+        label: 'Screening'
+      },
+      'interviewing': {
+        color: 'bg-purple-100 text-purple-800 border-purple-200',
+        icon: '💬',
+        label: 'Interviewing'
+      },
+      'interviewed': {
+        color: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        icon: '✅',
+        label: 'Interviewed'
+      },
+      'offer': {
+        color: 'bg-green-100 text-green-800 border-green-200',
+        icon: '🎁',
+        label: 'Offer'
+      },
+      'hired': {
+        color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        icon: '🎉',
+        label: 'Hired'
+      },
+      'rejected': {
+        color: 'bg-red-100 text-red-800 border-red-200',
+        icon: '❌',
+        label: 'Rejected'
+      },
+      'withdrawn': {
+        color: 'bg-gray-100 text-gray-800 border-gray-200',
+        icon: '🚪',
+        label: 'Withdrawn'
+      },
+      'on_hold': {
+        color: 'bg-orange-100 text-orange-800 border-orange-200',
+        icon: '⏸️',
+        label: 'On Hold'
+      }
+    }
+
+    const config = statusConfig[status?.toLowerCase()] || statusConfig['applied']
     return (
-      <Badge variant={config.variant} className="text-xs">
+      <Badge className={`text-xs font-medium border ${config.color}`}>
+        <span className="mr-1">{config.icon}</span>
         {config.label}
       </Badge>
     )
@@ -685,24 +875,29 @@ const ConfigurableApplicationsTable = ({ applications, loading }) => {
         )
 
       case 'actions':
+        const isHovered = hoveredRow === application.id
         return (
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleView(application.id)}
-              title="View Application"
-            >
-              <Eye className="h-3 w-3" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleEdit(application.id)}
-              title="Edit Application"
-            >
-              <Edit className="h-3 w-3" />
-            </Button>
+          <div className="flex gap-1 items-center justify-end">
+            <div className={`flex gap-1 transition-opacity duration-200 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleView(application.id)}
+                title="View Application"
+                className="h-7 w-7 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleEdit(application.id)}
+                title="Edit Application"
+                className="h-7 w-7 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+              >
+                <SquarePen className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         )
 
@@ -740,19 +935,22 @@ const ConfigurableApplicationsTable = ({ applications, loading }) => {
 
   const visibleColumnsConfig = getVisibleColumns()
 
-  return (
-    <div className="space-y-4">
-      {/* External Column Controls */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h3 className="text-lg font-semibold">
-            Applications ({applications.length})
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Showing {visibleColumns.length} of {allColumns.length} columns
-          </p>
+  // Column settings panel component to be embedded in header
+  const columnSettingsSection = (
+    <div className="border-t border-border pt-3 mt-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-medium text-muted-foreground">
+              Showing {visibleColumns.length} of {allColumns.length} columns
+            </span>
+            {visibleColumns.length < allColumns.length && (
+              <Badge variant="outline" className="text-xs">
+                {allColumns.length - visibleColumns.length} hidden
+              </Badge>
+            )}
+          </div>
         </div>
-
         <ColumnSettingsPanel
           allColumns={orderedColumns}
           visibleColumns={visibleColumns}
@@ -761,15 +959,94 @@ const ConfigurableApplicationsTable = ({ applications, loading }) => {
           onReset={handleReset}
         />
       </div>
+    </div>
+  )
+
+  return (
+    <div className="space-y-4">
+      {/* Integrated Header with Column Settings */}
+      {headerContent ? (
+        <div>
+          {React.cloneElement(headerContent, {
+            children: (
+              <>
+                {headerContent.props.children}
+                <CardContent className="px-4 pb-4 pt-0">
+                  {columnSettingsSection}
+                </CardContent>
+              </>
+            )
+          })}
+        </div>
+      ) : (
+        <Card className="border-l-4 border-l-purple-500">
+          <CardContent className="p-3">
+            {columnSettingsSection}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Table */}
-      <Card>
+      <Card className="overflow-hidden">
+        {/* Bulk Actions Bar */}
+        {selectedRows.length > 0 && (
+          <div className="bg-blue-50 border-b border-blue-200 px-4 py-2 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-blue-900">
+                {selectedRows.length} application(s) selected
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleExportSelected}
+                className="bg-white hover:bg-blue-50"
+              >
+                <Download className="mr-1 h-3 w-3" />
+                Export Selected
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={handleBulkDelete}
+              >
+                <Trash2 className="mr-1 h-3 w-3" />
+                Delete Selected
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedRows([])}
+                className="text-blue-600 hover:text-blue-700"
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
+
         <CardContent className="p-0">
           <div className="overflow-x-auto min-w-full">
             <DndProvider backend={HTML5Backend}>
               <Table className="min-w-full table-auto">
                 <TableHeader>
                   <TableRow className="group">
+                    {/* Checkbox column for select all */}
+                    <TableHead className="w-12 sticky left-0 bg-background z-10 border-r">
+                      <input
+                        type="checkbox"
+                        checked={sortedApplications.length > 0 && selectedRows.length === sortedApplications.length}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedRows(sortedApplications.map(app => app.id))
+                          } else {
+                            setSelectedRows([])
+                          }
+                        }}
+                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      />
+                    </TableHead>
                     {orderedColumns.map((column, index) =>
                       visibleColumns.includes(column.id) && (
                         <DraggableHeader
@@ -785,21 +1062,47 @@ const ConfigurableApplicationsTable = ({ applications, loading }) => {
                   {sortedApplications.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={visibleColumns.length}
+                        colSpan={visibleColumns.length + 1}
                         className="text-center py-12"
                       >
                         <div className="flex flex-col items-center gap-2">
-                          <FileText className="h-12 w-12 text-muted-foreground" />
-                          <h3 className="text-lg font-semibold">No applications found</h3>
-                          <p className="text-muted-foreground">
+                          <FileText className="h-12 w-12 text-muted-foreground opacity-50" />
+                          <h3 className="text-lg font-semibold text-muted-foreground">No applications found</h3>
+                          <p className="text-sm text-muted-foreground">
                             Applications will appear here once candidates apply for jobs.
                           </p>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    sortedApplications.map((application) => (
-                      <TableRow key={application.id} className="hover:bg-muted/25">
+                    sortedApplications.map((application, idx) => (
+                      <TableRow
+                        key={application.id}
+                        className={`
+                          transition-colors duration-100
+                          ${selectedRows.includes(application.id) ? 'bg-blue-50/50 border-l-2 border-l-blue-500' : ''}
+                          ${hoveredRow === application.id ? 'bg-muted/40' : ''}
+                          ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}
+                          hover:bg-muted/50
+                        `}
+                        onMouseEnter={() => setHoveredRow(application.id)}
+                        onMouseLeave={() => setHoveredRow(null)}
+                      >
+                        {/* Checkbox column */}
+                        <TableCell className="w-12 sticky left-0 bg-inherit z-10 border-r">
+                          <input
+                            type="checkbox"
+                            checked={selectedRows.includes(application.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedRows([...selectedRows, application.id])
+                              } else {
+                                setSelectedRows(selectedRows.filter(id => id !== application.id))
+                              }
+                            }}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          />
+                        </TableCell>
                         {orderedColumns.map((column) =>
                           visibleColumns.includes(column.id) && (
                             <TableCell

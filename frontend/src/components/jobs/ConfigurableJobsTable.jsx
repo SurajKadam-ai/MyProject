@@ -11,7 +11,9 @@ import { HTML5Backend } from 'react-dnd-html5-backend'
 import ColumnSettingsPanel from '@/components/candidates/ColumnSettingsPanel'
 import {
   Eye,
+  Sparkles,
   Edit,
+  SquarePen,
   Trash2,
   Building,
   MapPin,
@@ -562,15 +564,25 @@ const ConfigurableJobsTable = ({
       case 'actions':
         return (
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            >
               <Link to={`/jobs/${job.id}`}>
-                <Eye className="h-4 w-4" />
+                <Sparkles className="h-4 w-4" />
               </Link>
             </Button>
             {userPermissions.canEdit && (
-              <Button variant="ghost" size="sm" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+              >
                 <Link to={`/jobs/${job.id}/edit`}>
-                  <Edit className="h-4 w-4" />
+                  <SquarePen className="h-4 w-4" />
                 </Link>
               </Button>
             )}
@@ -578,7 +590,7 @@ const ConfigurableJobsTable = ({
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:text-destructive"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
+import { useDispatch } from 'react-redux'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
+import { useToast } from '@/hooks/use-toast'
+import { applicationsAPI } from '@/services/api'
+import { updateApplicationStatus } from '@/store/slices/applicationsSlice'
 import {
   Plus,
   Minus,
@@ -16,10 +20,14 @@ import {
   User,
   CheckCircle,
   XCircle,
-  Clock
+  Clock,
+  Loader2
 } from 'lucide-react'
 
 const ScreeningTab = ({ application }) => {
+  const dispatch = useDispatch()
+  const { toast } = useToast()
+
   // Sample users for dropdowns - in real app, fetch from API
   const sampleUsers = [
     { id: '1', name: 'John Smith', role: 'Hiring Manager' },
@@ -43,6 +51,8 @@ const ScreeningTab = ({ application }) => {
   })
 
   const [nextCriteriaId, setNextCriteriaId] = useState(4)
+  const [isSaving, setIsSaving] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Rating component with clickable stars
   const StarRating = ({ rating, onRatingChange, size = 'h-5 w-5' }) => {
@@ -108,19 +118,132 @@ const ScreeningTab = ({ application }) => {
   }
 
   // Save as draft
-  const handleSaveDraft = () => {
-    console.log('Saving draft:', { ...screeningData, isDraft: true })
-    // In real app: API call to save draft
+  const handleSaveDraft = async () => {
+    setIsSaving(true)
+    try {
+      const draftData = {
+        ...screeningData,
+        isDraft: true,
+        screenedAt: new Date().toISOString(),
+        applicationId: application.id
+      }
+
+      // Save screening data to application notes
+      await applicationsAPI.addNote(application.id, {
+        content: JSON.stringify(draftData),
+        type: 'screening_draft'
+      })
+
+      toast({
+        title: "Draft Saved",
+        description: "Screening draft has been saved successfully. You can continue editing later.",
+        variant: "default",
+        duration: 3000,
+      })
+
+      console.log('Draft saved:', draftData)
+    } catch (error) {
+      console.error('Error saving draft:', error)
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to save screening draft. Please try again.",
+        variant: "destructive",
+        duration: 4000,
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   // Submit final screening
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    // Validation
     if (!screeningData.overallRating || !screeningData.recommendation) {
-      alert('Please fill in Overall Rating and Recommendation before submitting.')
+      toast({
+        title: "Validation Error",
+        description: "Please fill in Overall Rating and Recommendation before submitting.",
+        variant: "destructive",
+        duration: 4000,
+      })
       return
     }
-    console.log('Submitting screening:', { ...screeningData, isDraft: false })
-    // In real app: API call to submit final screening
+
+    // Check if at least one criteria is rated
+    const ratedCriteria = screeningData.criteria.filter(c => c.rating > 0)
+    if (ratedCriteria.length === 0) {
+      toast({
+        title: "Validation Error",
+        description: "Please rate at least one screening criterion before submitting.",
+        variant: "destructive",
+        duration: 4000,
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const finalScreeningData = {
+        ...screeningData,
+        isDraft: false,
+        screenedAt: new Date().toISOString(),
+        submittedBy: localStorage.getItem('userId') || 'current-user',
+        applicationId: application.id
+      }
+
+      // Update application status based on recommendation
+      const statusMap = {
+        'shortlist': 'screening',
+        'hold': 'screening',
+        'reject': 'rejected'
+      }
+
+      const newStatus = statusMap[screeningData.recommendation] || 'screening'
+
+      // Update application status
+      await applicationsAPI.updateApplicationStatus(application.id, {
+        status: newStatus,
+        currentStage: 'Screening Completed',
+        notes: `Screening completed with ${screeningData.recommendation} recommendation. Overall rating: ${screeningData.overallRating}/5`
+      })
+
+      // Save final screening data
+      await applicationsAPI.addNote(application.id, {
+        content: JSON.stringify(finalScreeningData),
+        type: 'screening_final'
+      })
+
+      // Dispatch Redux action to update state
+      dispatch(updateApplicationStatus({
+        id: application.id,
+        status: newStatus,
+        currentStage: 'Screening Completed'
+      }))
+
+      toast({
+        title: "Screening Submitted Successfully! ✅",
+        description: `Application has been ${screeningData.recommendation === 'shortlist' ? 'shortlisted' : screeningData.recommendation === 'reject' ? 'rejected' : 'put on hold'}.`,
+        variant: "default",
+        duration: 5000,
+      })
+
+      console.log('Screening submitted:', finalScreeningData)
+
+      // Optional: Reload page or redirect after 2 seconds
+      setTimeout(() => {
+        window.location.reload()
+      }, 2000)
+
+    } catch (error) {
+      console.error('Error submitting screening:', error)
+      toast({
+        title: "Submission Failed",
+        description: error.response?.data?.message || "Failed to submit screening. Please try again.",
+        variant: "destructive",
+        duration: 4000,
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   // Get recommendation badge color
@@ -386,18 +509,32 @@ const ScreeningTab = ({ application }) => {
               <Button
                 variant="outline"
                 onClick={handleSaveDraft}
-                className="flex items-center gap-2"
+                disabled={isSaving || isSubmitting}
+                className="flex items-center gap-2 bg-gray-600 text-white hover:bg-gray-500 transition-all duration-200 ease-in-out"
+                title="Save your progress as a draft"
               >
-                <Save className="h-4 w-4" />
-                Save Draft
+                {isSaving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {isSaving ? 'Saving...' : 'Save Draft'}
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={!screeningData.overallRating || !screeningData.recommendation}
-                className="flex items-center gap-2"
+                disabled={!screeningData.overallRating || !screeningData.recommendation || isSaving || isSubmitting}
+                className="flex items-center gap-2 bg-blue-600 hover:bg-blue-800 hover:scale-105 transition-all duration-200 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
+                title={!screeningData.overallRating || !screeningData.recommendation ?
+                  "Please complete Overall Rating and Recommendation" :
+                  "Submit final screening"
+                }
               >
-                <Send className="h-4 w-4" />
-                Submit Screening
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+                {isSubmitting ? 'Submitting...' : 'Submit Screening'}
               </Button>
             </div>
           </div>

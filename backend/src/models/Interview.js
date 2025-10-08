@@ -104,22 +104,16 @@ class Interview {
   static async create(interviewData) {
     const interview = {
       applicationId: interviewData.applicationId,
-      type: interviewData.type,
-      title: interviewData.title || `${interviewData.type} Interview`,
-      description: interviewData.description || '',
-      scheduledAt: interviewData.scheduledAt,
+      interviewerId: interviewData.interviewerId, // Database uses singular interviewerId
+      scheduledDate: interviewData.scheduledDate, // Database uses scheduledDate (datetime)
       duration: interviewData.duration || 60,
-      location: interviewData.location || '',
-      interviewers: interviewData.interviewers,
+      type: interviewData.type,
       status: interviewData.status || 'scheduled',
-      feedback: [],
-      notes: interviewData.notes || '',
-      recordingUrl: null,
-      meetingLink: interviewData.meetingLink || null,
-      reminder: {
-        sent: false,
-        sentAt: null
-      }
+      location: interviewData.location || '',
+      feedback: interviewData.feedback || null,
+      rating: interviewData.rating || null,
+      recommendation: interviewData.recommendation || null,
+      notes: interviewData.notes || ''
     };
 
     return await db.create('interviews', interview);
@@ -146,16 +140,16 @@ class Interview {
   }
 
   static async findByInterviewer(interviewerId) {
-    const allInterviews = db.find('interviews');
+    const allInterviews = await db.find('interviews');
     return allInterviews.filter(interview =>
-      interview.interviewers.includes(interviewerId)
+      interview.interviewerId === interviewerId
     );
   }
 
   static async findByDateRange(startDate, endDate) {
-    const allInterviews = db.find('interviews');
+    const allInterviews = await db.find('interviews');
     return allInterviews.filter(interview => {
-      const interviewDate = new Date(interview.scheduledAt);
+      const interviewDate = new Date(interview.scheduledDate);
       return interviewDate >= new Date(startDate) && interviewDate <= new Date(endDate);
     });
   }
@@ -168,38 +162,23 @@ class Interview {
     return await db.update('interviews', id, { status });
   }
 
-  static async addFeedback(id, feedback) {
+  static async addFeedback(id, feedbackData) {
     const interview = await this.findById(id);
     if (!interview) return null;
 
-    const newFeedback = {
-      interviewerId: feedback.interviewerId,
-      rating: feedback.rating,
-      comments: feedback.comments || '',
-      strengths: feedback.strengths || [],
-      weaknesses: feedback.weaknesses || [],
-      recommendation: feedback.recommendation,
-      submittedAt: new Date().toISOString()
+    // Update rating, feedback text, and recommendation directly (database has these as separate fields)
+    const updates = {
+      rating: feedbackData.rating || interview.rating,
+      feedback: feedbackData.comments || feedbackData.feedback || interview.feedback,
+      recommendation: feedbackData.recommendation || interview.recommendation
     };
 
-    const existingFeedbackIndex = interview.feedback.findIndex(
-      f => f.interviewerId === feedback.interviewerId
-    );
-
-    let updatedFeedback;
-    if (existingFeedbackIndex > -1) {
-      updatedFeedback = [...interview.feedback];
-      updatedFeedback[existingFeedbackIndex] = newFeedback;
-    } else {
-      updatedFeedback = [...interview.feedback, newFeedback];
-    }
-
-    return await db.update('interviews', id, { feedback: updatedFeedback });
+    return await db.update('interviews', id, updates);
   }
 
   static async reschedule(id, newDate, reason = '') {
     const updates = {
-      scheduledAt: newDate,
+      scheduledDate: newDate,
       status: 'rescheduled',
       notes: reason ? `Rescheduled: ${reason}` : 'Rescheduled'
     };
@@ -207,38 +186,58 @@ class Interview {
     return await db.update('interviews', id, updates);
   }
 
-  static async markReminderSent(id) {
-    return await db.update('interviews', id, {
-      reminder: {
-        sent: true,
-        sentAt: new Date().toISOString()
-      }
-    });
-  }
+  // Reminder tracking would require additional database fields
+  // This method is commented out as the database doesn't have reminder fields
+  // static async markReminderSent(id) {
+  //   return await db.update('interviews', id, {
+  //     reminderSent: true,
+  //     reminderSentAt: new Date().toISOString()
+  //   });
+  // }
 
   static async getInterviewsWithDetails(filters = {}) {
     const interviews = await this.findAll(filters);
 
     return Promise.all(interviews.map(async (interview) => {
-      const application = db.findById('applications', interview.applicationId);
+      let application = null;
       let candidate = null;
       let job = null;
+      let interviewer = null;
 
-      if (application) {
-        candidate = db.findById('candidates', application.candidateId);
-        job = db.findById('jobRequisitions', application.jobId);
+      try {
+        // Fetch application if applicationId exists
+        if (interview.applicationId) {
+          application = await db.findById('applications', interview.applicationId);
+        }
+
+        // Fetch candidate and job if application exists
+        if (application) {
+          if (application.candidateId) {
+            candidate = await db.findById('candidates', application.candidateId);
+          }
+          const jobIdToFind = application.jobId || application.jobRequisitionId;
+          if (jobIdToFind) {
+            job = await db.findById('jobRequisitions', jobIdToFind);
+          }
+        }
+
+        // Fetch interviewer (database uses interviewerId, not interviewers array)
+        if (interview.interviewerId) {
+          interviewer = await db.findById('users', interview.interviewerId);
+        }
+      } catch (error) {
+        console.error('Error fetching interview details:', error);
       }
-
-      const interviewers = interview.interviewers.map(id =>
-        db.findById('users', id)
-      ).filter(Boolean);
 
       return {
         ...interview,
+        candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}` : 'N/A',
+        jobTitle: job ? job.jobTitle : 'N/A',
         application,
         candidate,
         job,
-        interviewerDetails: interviewers
+        interviewer: interviewer || null,
+        interviewerName: interviewer ? `${interviewer.firstName} ${interviewer.lastName}` : 'N/A'
       };
     }));
   }
@@ -248,17 +247,17 @@ class Interview {
     const allInterviews = await this.findAll({ status: 'scheduled' });
 
     let upcomingInterviews = allInterviews.filter(interview =>
-      new Date(interview.scheduledAt) > now
+      new Date(interview.scheduledDate) > now
     );
 
     if (userId) {
       upcomingInterviews = upcomingInterviews.filter(interview =>
-        interview.interviewers.includes(userId)
+        interview.interviewerId === userId
       );
     }
 
     return upcomingInterviews.sort((a, b) =>
-      new Date(a.scheduledAt) - new Date(b.scheduledAt)
+      new Date(a.scheduledDate) - new Date(b.scheduledDate)
     );
   }
 
@@ -282,12 +281,11 @@ class Interview {
       stats[interview.status] = (stats[interview.status] || 0) + 1;
       stats.byType[interview.type] = (stats.byType[interview.type] || 0) + 1;
 
-      interview.feedback.forEach(feedback => {
-        if (feedback.rating) {
-          totalRatings += feedback.rating;
-          ratingCount++;
-        }
-      });
+      // Rating is a direct field in database, not nested in feedback array
+      if (interview.rating) {
+        totalRatings += interview.rating;
+        ratingCount++;
+      }
     });
 
     stats.averageRating = ratingCount > 0 ? (totalRatings / ratingCount).toFixed(2) : 0;
