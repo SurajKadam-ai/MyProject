@@ -93,7 +93,13 @@
       "Bash(npx playwright:*)",
       "Bash(\"C:/Program Files/MySQL/MySQL Server 9.4/bin/mysql.exe\" -u root -proot ats_db -e \"SELECT id, email, role FROM users WHERE role=''admin'' LIMIT 1;\")",
       "Bash(timeout:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git worktree:*)",
+      "Bash(git reset:*)",
+      "Bash(git push:*)",
+      "Bash(git rm:*)",
+      "Bash(git config:*)"
     ],
     "deny": [],
     "ask": []
